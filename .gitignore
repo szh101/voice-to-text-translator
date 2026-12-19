@@ -14,3 +14,6 @@ config.json
 build/
 DerivedData/
 *.app/
+
+# local publication records
+.runtime/

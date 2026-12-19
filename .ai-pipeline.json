@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "projectId": "network-mic",
+  "sourceControl": {
+    "remote": "origin",
+    "url": "https://github.com/szh101/network-mic.git",
+    "branch": "main"
+  },
+  "tasks": {
+    "check": [
+      {
+        "id": "mac-types",
+        "command": ["xcrun", "swiftc", "-typecheck", "-swift-version", "5", "-parse-as-library", "-target", "arm64-apple-macos13.0", "mac/MicSender.swift"],
+        "timeoutMs": 180000
+      },
+      {
+        "id": "mac-plist",
+        "command": ["plutil", "-lint", "mac/Info.plist"],
+        "timeoutMs": 30000
+      }
+    ]
+  }
+}

@@ -18,7 +18,7 @@ microphone ──► speech recognition ──► Claude Code (translation) ─�
 | Folder | What it is |
 |---|---|
 | [`windows/`](windows/) | The translator app that runs on the gaming PC (Python, window UI) |
-| `mac/` | Companion app that sends a Mac's microphone to the PC |
+| [`mac/`](mac/) | MicSender, a small macOS app that sends a Mac's microphone to the PC (Swift) |
 
 ## Network microphone protocol
 
