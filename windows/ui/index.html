@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Voice Chat Translator</title>
+<style>
+:root {
+  --text: #f5f6fa;
+  --muted: rgba(235, 238, 250, .55);
+  --faint: rgba(235, 238, 250, .32);
+  --hair: rgba(255, 255, 255, .09);
+  --accent: 88, 134, 255;
+  --green: 50, 215, 130;
+  --red: 255, 86, 92;
+  --amber: 255, 180, 60;
+  --grey: 150, 158, 180;
+  --tone: var(--grey);
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --smooth: cubic-bezier(.22, 1, .36, 1);
+}
+* { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 14px/1.4 "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  color: var(--text); background: #0b0c10; overflow: hidden; -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; border: 0; outline: 0; background: none; padding: 0; }
+
+/* ---- soft colour field behind the glass ---- */
+.bg { position: fixed; inset: 0; overflow: hidden; }
+.orb-bg { position: absolute; border-radius: 50%; filter: blur(70px); will-change: transform; }
+.orb-bg.a { width: 420px; height: 420px; left: -170px; top: -190px; background: #2c4bd8; opacity: .55; animation: d1 28s ease-in-out infinite alternate; }
+.orb-bg.b { width: 360px; height: 360px; right: -180px; top: 260px; background: #7a35d6; opacity: .42; animation: d2 34s ease-in-out infinite alternate; }
+.orb-bg.c { width: 380px; height: 380px; left: -60px; bottom: -220px; background: #0e8fa6; opacity: .4; animation: d3 38s ease-in-out infinite alternate; }
+.orb-bg.t { width: 300px; height: 300px; left: 50%; top: 20px; margin-left: -150px; background: rgb(var(--tone)); opacity: .2;
+  transition: background 1.2s var(--smooth), opacity 1.2s; }
+.active .orb-bg.t { opacity: .34; }
+@keyframes d1 { to { transform: translate(80px, 70px) scale(1.12); } }
+@keyframes d2 { to { transform: translate(-90px, -70px) scale(.92); } }
+@keyframes d3 { to { transform: translate(110px, -80px) scale(1.08); } }
+body.idle * { animation-play-state: paused !important; }   /* no GPU work while the window is in the background */
+.veil { position: fixed; inset: 0; background: linear-gradient(rgba(11,12,16,.35), rgba(11,12,16,.62)); }
+
+.wrap { position: relative; height: 100%; padding: 6px 20px 20px; display: flex; flex-direction: column; }
+.enter { opacity: 0; transform: translateY(16px); animation: rise .8s var(--smooth) forwards; animation-delay: calc(var(--n) * 70ms); }
+@keyframes rise { to { opacity: 1; transform: none; } }
+
+/* ---- hero: the one big control ---- */
+.hero { flex: none; display: flex; flex-direction: column; align-items: center; padding: 26px 0 22px; }
+.stage { position: relative; width: 132px; height: 132px; display: grid; place-items: center; }
+.ring { position: absolute; inset: 14px; border-radius: 50%; border: 1.5px solid rgba(var(--tone), .55); opacity: 0; pointer-events: none; }
+.listening .ring { animation: ripple 1.9s var(--smooth) infinite; }
+.listening .ring.r2 { animation-delay: .63s; } .listening .ring.r3 { animation-delay: 1.26s; }
+@keyframes ripple { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.55); opacity: 0; } }
+.halo { position: absolute; inset: 6px; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--tone), .42), transparent);
+  opacity: 0; transition: opacity .8s, background 1s; pointer-events: none; }
+.active .halo { opacity: 1; animation: breathe 3.6s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.12); opacity: .65; } }
+
+.power {
+  position: relative; width: 104px; height: 104px; border-radius: 50%; cursor: pointer; overflow: hidden;
+  background: linear-gradient(150deg, rgba(255,255,255,.2), rgba(255,255,255,.05) 55%, rgba(255,255,255,.1));
+  backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(255,255,255,.08), inset 0 0 0 1px rgba(255,255,255,.1),
+              inset 0 0 26px rgba(var(--tone), .0), 0 16px 40px rgba(0,0,0,.4);
+  transition: transform .55s var(--spring), box-shadow .8s var(--smooth);
+}
+.active .power { box-shadow: inset 0 1.5px 0 rgba(255,255,255,.5), inset 0 -1px 0 rgba(255,255,255,.08), inset 0 0 0 1px rgba(var(--tone), .35),
+              inset 0 0 30px rgba(var(--tone), .45), 0 16px 44px rgba(var(--tone), .28); }
+.power::before { content: ""; position: absolute; left: 14%; right: 14%; top: 5%; height: 40%; border-radius: 50%;
+  background: linear-gradient(rgba(255,255,255,.34), rgba(255,255,255,0)); pointer-events: none; }
+.power:hover { transform: scale(1.045); }
+.power:active { transform: scale(.93); transition-duration: .12s; }
+.busy .power { pointer-events: none; }
+.face { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transform: scale(.6); filter: blur(4px);
+  transition: opacity .35s, transform .55s var(--spring), filter .35s; color: #fff; }
+.face.on { opacity: 1; transform: none; filter: none; }
+.face svg { width: 38px; height: 38px; }
+.bars { display: flex; gap: 5px; align-items: center; height: 40px; }
+.bars i { width: 5px; height: 12px; border-radius: 3px; background: #fff; animation: bar 1s ease-in-out infinite; }
+.bars i:nth-child(2) { animation-delay: -.8s; } .bars i:nth-child(3) { animation-delay: -.45s; }
+.bars i:nth-child(4) { animation-delay: -.65s; } .bars i:nth-child(5) { animation-delay: -.2s; }
+@keyframes bar { 0%, 100% { height: 10px; } 50% { height: 36px; } }
+.loader { width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.22); border-top-color: #fff; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.status { margin-top: 12px; font: 600 23px/1.2 "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", sans-serif; letter-spacing: .3px; }
+.hint { margin-top: 7px; font-size: 13px; color: var(--muted); height: 20px; display: flex; align-items: center; gap: 6px; }
+.swap { animation: swap .45s var(--smooth); }
+@keyframes swap { from { opacity: 0; transform: translateY(6px); filter: blur(4px); } }
+kbd { font: 600 11.5px "Segoe UI Variable Text", "Segoe UI", sans-serif; color: var(--text); padding: 2px 7px; border-radius: 6px;
+  background: rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.08); }
+
+/* ---- glass ---- */
+.glass {
+  position: relative; border-radius: 22px;
+  background: linear-gradient(145deg, rgba(255,255,255,.105), rgba(255,255,255,.04) 50%, rgba(255,255,255,.065));
+  backdrop-filter: blur(30px) saturate(170%); -webkit-backdrop-filter: blur(30px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.26), inset 0 0 0 1px rgba(255,255,255,.07), 0 12px 34px rgba(0,0,0,.26);
+}
+
+/* ---- settings list ---- */
+.group { flex: none; padding: 0 18px; }
+.rowx { display: flex; align-items: center; justify-content: space-between; min-height: 54px; gap: 12px; }
+.rowx + .rowx, .fold + .rowx, .rowx + .fold > .inner > .rowx { border-top: 1px solid var(--hair); }
+.name { font-size: 14.5px; white-space: nowrap; }
+.fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .55s var(--smooth), opacity .4s; }
+.fold.open { grid-template-rows: 1fr; opacity: 1; }
+.fold > .inner { overflow: hidden; min-height: 0; }
+.lock { transition: opacity .5s, filter .5s; }
+.locked .lock { opacity: .42; pointer-events: none; filter: saturate(.5); }
+.foot { flex: none; padding: 9px 18px 0; font-size: 12px; color: var(--faint); min-height: 28px; }
+
+.ctl { position: relative; overflow: hidden; cursor: pointer; border-radius: 11px; background: rgba(255,255,255,.08);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), inset 0 0 0 1px rgba(255,255,255,.06);
+  transition: transform .45s var(--spring), background .3s, box-shadow .3s, color .3s; }
+.ctl::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s;
+  background: radial-gradient(90px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.24), transparent 70%); }
+.ctl:hover::before { opacity: 1; }
+.ctl:active { transform: scale(.94); transition-duration: .12s; }
+
+/* segmented control with a liquid thumb */
+.seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 34px; padding: 3px; border-radius: 12px;
+  background: rgba(0,0,0,.26); box-shadow: inset 0 1px 3px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.05); }
+.seg button { position: relative; z-index: 1; min-width: 62px; padding: 0 12px; font-size: 13px; color: var(--muted); cursor: pointer;
+  transition: color .35s, transform .4s var(--spring); }
+.seg button.on { color: #fff; font-weight: 600; }
+.seg button:active { transform: scale(.92); }
+.thumb { position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: 9px;
+  background: linear-gradient(170deg, rgba(255,255,255,.3), rgba(255,255,255,.13));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 0 1px rgba(255,255,255,.1), 0 3px 10px rgba(0,0,0,.3);
+  transition: transform .55s var(--spring), width .55s var(--spring); }
+.thumb.squish { animation: squish .55s var(--smooth); }
+@keyframes squish { 30% { scale: 1.1 .84; } 62% { scale: .97 1.05; } }
+.seg.noanim .thumb { transition: none; }
+
+/* address row */
+.addr { display: flex; align-items: center; gap: 2px; font: 600 15px "Cascadia Mono", Consolas, monospace; }
+.addr span { -webkit-user-select: text; user-select: text; }
+.addr .colon { color: var(--faint); margin: 0 3px; }
+input.port { width: 64px; height: 30px; text-align: center; font: 600 15px "Cascadia Mono", Consolas, monospace; cursor: text;
+  border-radius: 9px; background: rgba(0,0,0,.26); box-shadow: inset 0 1px 3px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.06);
+  -webkit-user-select: text; user-select: text; transition: box-shadow .3s; }
+input.port:focus { box-shadow: inset 0 1px 3px rgba(0,0,0,.4), 0 0 0 2px rgba(var(--accent), .8), 0 0 18px rgba(var(--accent), .35); }
+.icon { width: 30px; height: 30px; margin-left: 8px; display: grid; place-items: center; color: var(--muted); border-radius: 9px; }
+.icon svg { width: 15px; height: 15px; position: absolute; transition: opacity .3s, transform .5s var(--spring); }
+.icon .ok { opacity: 0; transform: scale(.3); color: rgb(var(--green)); }
+.icon.done .ok { opacity: 1; transform: none; } .icon.done .cp { opacity: 0; transform: scale(.3); }
+
+/* popup button + menu */
+.pop { height: 34px; padding: 0 10px 0 13px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.pop svg { width: 10px; height: 14px; opacity: .55; }
+.menu { position: fixed; z-index: 50; min-width: 168px; padding: 6px; border-radius: 16px;
+  background: linear-gradient(150deg, rgba(70, 76, 104, .78), rgba(34, 37, 54, .84));
+  backdrop-filter: blur(36px) saturate(190%); -webkit-backdrop-filter: blur(36px) saturate(190%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 1px rgba(255,255,255,.1), 0 22px 50px rgba(0,0,0,.55);
+  transform-origin: 100% 0; opacity: 0; transform: scale(.8) translateY(-8px); pointer-events: none;
+  transition: opacity .18s, transform .25s var(--smooth); }
+.menu.open { opacity: 1; transform: none; pointer-events: auto; transition: opacity .2s, transform .5s var(--spring); }
+.item { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 12px 0 8px; border-radius: 11px; cursor: pointer; font-size: 14px;
+  opacity: 0; transition: background .2s, transform .35s var(--spring); }
+.menu.open .item { animation: itemin .45s var(--smooth) forwards; animation-delay: calc(var(--i) * 32ms + 30ms); }
+@keyframes itemin { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.item:hover { background: rgba(var(--accent), .9); }
+.item:active { transform: scale(.97); }
+.item svg { width: 13px; height: 13px; opacity: 0; transform: scale(.4); transition: all .4s var(--spring); }
+.item.on svg { opacity: 1; transform: none; }
+
+/* hotkey keycap */
+.key { height: 34px; min-width: 76px; padding: 0 14px; font-weight: 600; font-size: 13.5px; }
+.key.capturing { color: rgb(var(--accent)); animation: glow 1.4s ease-in-out infinite; }
+@keyframes glow {
+  0%, 100% { box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 0 1.5px rgba(var(--accent), .55), 0 0 0 rgba(var(--accent), 0); }
+  50% { box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 0 1.5px rgba(var(--accent), 1), 0 0 24px rgba(var(--accent), .55); }
+}
+
+/* ---- transcript ---- */
+.log { flex: 1; min-height: 0; margin-top: 6px; padding: 14px 6px 14px 18px; }
+.lines { height: 100%; overflow-y: auto; padding-right: 10px; }
+.lines::-webkit-scrollbar { width: 5px; }
+.lines::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); border-radius: 3px; }
+.line { animation: linein .5s var(--smooth); word-break: break-word; }
+.line span { -webkit-user-select: text; user-select: text; }
+@keyframes linein { from { opacity: 0; transform: translateY(10px); filter: blur(3px); } }
+.line.info, .line.warn { font-size: 12px; color: var(--faint); line-height: 1.7; }
+.line.warn { color: rgb(var(--amber)); }
+.line.heard { font-size: 13px; color: var(--muted); margin-top: 12px; }
+.line.out { font-size: 15.5px; font-weight: 600; line-height: 1.45; margin: 2px 0 12px; }
+.line small { font: 500 11px "Segoe UI", sans-serif; color: var(--faint); margin-left: 8px; }
+.empty { height: 100%; display: grid; place-items: center; color: var(--faint); font-size: 13px; text-align: center; line-height: 1.8; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .enter { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<div class="bg"><div class="orb-bg a"></div><div class="orb-bg b"></div><div class="orb-bg c"></div><div class="orb-bg t"></div></div>
+<div class="veil"></div>
+
+<div class="wrap" id="wrap">
+  <div class="hero enter" style="--n:0">
+    <div class="stage">
+      <div class="halo"></div>
+      <div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>
+      <button class="power" id="power" aria-label="启动或停止">
+        <div class="face on" data-face="mic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+        </div>
+        <div class="face" data-face="bars"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="face" data-face="load"><div class="loader"></div></div>
+      </button>
+    </div>
+    <div class="status" id="status">已停止</div>
+    <div class="hint" id="hint"></div>
+  </div>
+
+  <section class="glass group enter" style="--n:1">
+    <div class="rowx lock">
+      <span class="name">麦克风</span>
+      <div class="seg" id="mic"><div class="thumb"></div></div>
+    </div>
+    <div class="fold" id="netFold"><div class="inner">
+      <div class="rowx">
+        <span class="name lock">连接地址</span>
+        <div class="addr">
+          <span id="ip">—</span><span class="colon">:</span>
+          <input class="port lock" id="port" maxlength="5" inputmode="numeric" spellcheck="false">
+          <button class="ctl icon" id="copy" title="复制地址">
+            <svg class="cp" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="2"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.500h.5"/></svg>
+            <svg class="ok" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5 5.5 10.5 11.5 3.5"/></svg>
+          </button>
+        </div>
+      </div>
+    </div></div>
+    <div class="rowx lock">
+      <span class="name">游戏</span>
+      <button class="ctl pop" id="gameBtn"><span id="gameLabel"></span>
+        <svg viewBox="0 0 10 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.200 5 2.200l3 3M2 8.800l3 3 3-3"/></svg>
+      </button>
+    </div>
+    <div class="rowx lock">
+      <span class="name">热键</span>
+      <button class="ctl key" id="hotkey"></button>
+    </div>
+    <div class="rowx lock">
+      <span class="name">翻译模型</span>
+      <div class="seg" id="model"><div class="thumb"></div></div>
+    </div>
+  </section>
+  <div class="foot enter" style="--n:2" id="foot"></div>
+
+  <section class="glass log enter" style="--n:3">
+    <div class="lines" id="lines"><div class="empty" id="empty">说的话和翻译结果<br>会显示在这里</div></div>
+  </section>
+</div>
+<div class="menu" id="gameMenu"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const CHECK = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5 5.5 10.5 11.5 3.5"/></svg>';
+const MODEL_NOTE = { haiku: '快速：响应最快，专有名词偶尔会错', sonnet: '均衡：推荐，速度和准确度都不错', opus: '最强：专有名词最准，稍慢一点' };
+const sel = { mic: null, game: null, model: null };
+let api, lastKey = '', games = [], state = {};
+
+// ---- segmented control ----
+function buildSeg(el, options, value, onPick) {
+  options.forEach(o => {
+    const b = document.createElement('button');
+    b.textContent = o.label; b.dataset.key = o.key;
+    b.onclick = () => { pickSeg(el, o.key, true); onPick(o.key); };
+    el.appendChild(b);
+  });
+  el.classList.add('noanim');
+  pickSeg(el, value, false);
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('noanim')));
+}
+function pickSeg(el, key, animate) {
+  const thumb = el.querySelector('.thumb');
+  el.querySelectorAll('button').forEach(b => {
+    const on = b.dataset.key === key;
+    b.classList.toggle('on', on);
+    if (on) { thumb.style.width = b.offsetWidth + 'px'; thumb.style.transform = 'translateX(' + (b.offsetLeft) + 'px)'; }
+  });
+  if (animate) { thumb.classList.remove('squish'); void thumb.offsetWidth; thumb.classList.add('squish'); }
+}
+
+// ---- popup menu (lives outside the glass card so it can blur what is under it) ----
+function buildMenu() {
+  const menu = $('gameMenu');
+  games.forEach((g, i) => {
+    const d = document.createElement('div');
+    d.className = 'item'; d.dataset.key = g.key; d.style.setProperty('--i', i);
+    d.innerHTML = CHECK + '<span></span>'; d.lastChild.textContent = g.label;
+    d.onclick = () => setGame(g.key);
+    menu.appendChild(d);
+  });
+  $('gameBtn').onclick = e => {
+    e.stopPropagation();
+    if (menu.classList.contains('open')) return closeMenu();
+    const r = $('gameBtn').getBoundingClientRect();
+    menu.style.top = (r.bottom + 8) + 'px';
+    menu.style.right = (innerWidth - r.right) + 'px';
+    menu.classList.add('open');
+  };
+  document.addEventListener('click', closeMenu);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+}
+function closeMenu() { $('gameMenu').classList.remove('open'); }
+function setGame(key) {
+  sel.game = key;
+  swap($('gameLabel'), (games.find(g => g.key === key) || games[0]).label);
+  document.querySelectorAll('#gameMenu .item').forEach(d => d.classList.toggle('on', d.dataset.key === key));
+}
+
+// ---- pointer highlight on glass controls ----
+document.addEventListener('pointermove', e => {
+  const c = e.target.closest && e.target.closest('.ctl');
+  if (!c) return;
+  const r = c.getBoundingClientRect();
+  c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+  c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+});
+
+function swap(el, html, isHtml) {
+  if (el.dataset.v === html) return;
+  el.dataset.v = html;
+  if (isHtml) el.innerHTML = html; else el.textContent = html;
+  el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
+}
+const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+function addLines(list) {
+  if (!list.length) return;
+  const box = $('lines');
+  if ($('empty')) $('empty').remove();
+  list.forEach(l => {
+    const d = document.createElement('div');
+    d.className = 'line ' + l.kind;
+    const s = document.createElement('span'); s.textContent = l.text; d.appendChild(s);
+    if (l.kind === 'out' && l.took) { const t = document.createElement('small'); t.textContent = l.took; d.appendChild(t); }
+    box.appendChild(d);
+  });
+  while (box.childElementCount > 400) box.firstChild.remove();
+  box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+}
+
+function foot() {
+  $('foot').textContent = (state.running || state.busy) ? '停止后可以更改设置' : MODEL_NOTE[sel.model] || '';
+}
+
+function render(s) {
+  addLines(s.logs);
+  const key = JSON.stringify([s.status, s.tone, s.running, s.busy, s.capturing, s.hotkey]);
+  if (key === lastKey) return;
+  lastKey = key; state = s;
+  const listening = s.tone === 'red';
+  document.documentElement.style.setProperty('--tone', 'var(--' + s.tone + ')');
+  const w = document.body.classList;
+  w.toggle('active', s.running || s.busy); w.toggle('listening', listening); w.toggle('busy', s.busy);
+  $('wrap').classList.toggle('locked', s.running || s.busy);
+  if (s.running || s.busy) closeMenu();
+  const face = s.busy ? 'load' : listening ? 'bars' : 'mic';
+  document.querySelectorAll('.face').forEach(f => f.classList.toggle('on', f.dataset.face === face));
+  swap($('status'), s.status);
+  const k = '<kbd>' + esc(s.hotkey) + '</kbd>';
+  swap($('hint'), s.busy ? '请稍候…'
+    : listening ? '再按一次 ' + k + ' 结束并发送'
+    : s.tone === 'amber' ? '请在另一台电脑上连接麦克风'
+    : s.running ? '在聊天框里按 ' + k + ' 开始说话'
+    : '点按上方按钮启动', true);
+  const h = $('hotkey');
+  h.classList.toggle('capturing', s.capturing);
+  h.textContent = s.capturing ? '请按键… Esc 取消' : s.hotkey;
+  foot();
+}
+
+async function poll() {
+  try { render(await api.poll()); } catch (e) {}
+  setTimeout(poll, document.hidden ? 600 : 150);
+}
+
+async function boot() {
+  api = window.pywebview.api;
+  const s = await api.init();
+  games = s.games;
+  $('ip').textContent = s.ip;
+  $('port').value = s.port;
+  sel.mic = s.mic; sel.model = s.model;
+  const net = () => $('netFold').classList.toggle('open', sel.mic === 'network');
+  buildSeg($('mic'), s.mics, s.mic, k => { sel.mic = k; net(); });
+  buildSeg($('model'), s.models, s.model, k => { sel.model = k; foot(); });
+  net(); buildMenu(); setGame(s.game);
+  $('hotkey').textContent = s.hotkey;
+
+  $('port').addEventListener('input', e => e.target.value = e.target.value.replace(/\D/g, ''));
+  $('copy').onclick = async () => {
+    await api.copy_ip();
+    $('copy').classList.add('done');
+    setTimeout(() => $('copy').classList.remove('done'), 1300);
+  };
+  $('hotkey').onclick = () => api.capture_hotkey();
+  $('power').onclick = () => api.toggle($('port').value, sel.mic, sel.game, sel.model);
+  poll();
+  if (s.autostart) $('power').click();
+}
+
+const idle = () => document.body.classList.toggle('idle', document.hidden);
+document.addEventListener('visibilitychange', idle);
+document.addEventListener('contextmenu', e => e.preventDefault());
+if (window.pywebview && window.pywebview.api) boot(); else window.addEventListener('pywebviewready', boot);
+</script>
+</body>
+</html>

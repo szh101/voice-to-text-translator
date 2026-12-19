@@ -109,6 +109,13 @@ class Gui:
                                       dropdown_fg_color=FIELD, dropdown_hover_color=ACCENT, text_color=TEXT)
         self.game.set(games.PROFILES[cfg["game"] if cfg["game"] in games.PROFILES else "general"][0])
         self.game.grid(row=1, column=0, sticky="we", padx=(16, 8), pady=(0, 16))
+        # customtkinter's built-in arrow is a chunky chevron: hide it and overlay a thin icon-font one.
+        self.game.configure(button_hover_color=FIELD)
+        self.game._canvas.itemconfigure("dropdown_arrow", state="hidden")
+        self.game_arrow = ctk.CTkLabel(self.game, text="\ue70d", font=ctk.CTkFont(family="Segoe MDL2 Assets", size=11),
+                                       text_color=MUTED, fg_color=FIELD, width=16, height=16)
+        self.game_arrow.place(relx=1.0, rely=0.5, x=-12, anchor="e")
+        self.game_arrow.bind("<Button-1>", lambda e: self.game._clicked() if self.game.cget("state") == "normal" else None)
         self.hk_btn = ctk.CTkButton(c2, text=hotkeys.pretty(self.hotkey), font=f(14, "bold"), height=38, corner_radius=8,
                                     fg_color=FIELD, hover_color="#2b303c", text_color=TEXT, border_width=1,
                                     border_color="#2f3543", command=self.capture_hotkey)
@@ -117,7 +124,10 @@ class Gui:
         ctk.CTkLabel(c2, text="翻译模型", font=f(12), text_color=MUTED).grid(row=2, column=0, sticky="w", padx=16, pady=(0, 4))
         self.model = ctk.CTkSegmentedButton(c2, values=list(MODELS.values()), font=f(13), height=34, corner_radius=8,
                                             fg_color=FIELD, unselected_color=FIELD, unselected_hover_color="#2b303c",
-                                            selected_color=ACCENT, selected_hover_color=ACCENT_HOVER, text_color=TEXT)
+                                            selected_color=ACCENT, selected_hover_color=ACCENT_HOVER, text_color=TEXT,
+                                            dynamic_resizing=False)
+        for i in range(len(MODELS)):  # equal-width segments regardless of label length
+            self.model.grid_columnconfigure(i, weight=1, uniform="seg")
         self.model.set(MODELS.get(cfg["claude_model"], MODELS["sonnet"]))
         self.model.grid(row=3, column=0, columnspan=2, sticky="we", padx=16, pady=(0, 16))
 
