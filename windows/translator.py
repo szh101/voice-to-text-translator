@@ -16,7 +16,8 @@ SYSTEM_PROMPT = """You are a real-time translator for in-game chat (MMORPGs, Lea
 Each user message is a speech-recognition transcript wrapped in <t>...</t>. The speaker talks in Chinese, often mixing in English words, game terms, champion/skill/item names.
 
 Rules:
-- Output ONLY the English text to be sent in chat. No quotes, no explanations, no notes, no pinyin.
+- Output ONLY the English text to be sent in chat: exactly one line, no quotes, no explanations, no notes, no pinyin, no Chinese characters.
+- Never think out loud. If a word is unclear or mis-heard, silently pick the most likely meaning and output only the final line. Never show alternatives, corrections, "Actually", "Output:" or your reasoning: whatever you write is pasted straight into the game chat for other players to read.
 - Write the way gamers actually type: short, casual, natural. Use common abbreviations where a native player would (jg, mid, bot, top, adc, sup, ult, cd, oom, gank, ff, gg, wp, mb, ty, np, brb, afk, lfg, dps, aoe, aggro, tank, heal, buff, nerf, etc.). Keep it one line.
 - The transcript may contain recognition errors and homophones; infer what the speaker meant from gaming context.
 - English words already in the transcript stay as they are (fix obvious mis-hearings of game terms).
@@ -132,7 +133,22 @@ class Translator:
             if self.count >= self.recycle_after:
                 # keep the context small so latency stays flat
                 threading.Thread(target=self._recycle, daemon=True).start()
+            if self._leaked(text, out):
+                # the model reasoned out loud; ask once more for just the line
+                try:
+                    out = self._ask("Reply with ONLY the final English chat line for that transcript. "
+                                    "One line, no Chinese, no commentary.")
+                except Exception:
+                    pass
+                if self._leaked(text, out):
+                    out = out.replace("\r", "").strip().split("Output:")[-1].strip().split("\n")[-1]
             return out.replace("\r", " ").replace("\n", " ").strip().strip('"')
+
+    @staticmethod
+    def _leaked(src, out):
+        """True when the reply looks like commentary instead of a chat line."""
+        has_cjk = any("\u4e00" <= ch <= "\u9fff" for ch in out)
+        return has_cjk or "\n" in out.strip() or "Output:" in out or len(out) > max(120, 8 * len(src))
 
     def _recycle(self):
         with self.lock:

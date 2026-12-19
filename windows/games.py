@@ -15,6 +15,11 @@ Glossary (Chinese -> English):
 小怪 = trash / adds; 老一/老二/尾王 = 1st boss / 2nd boss / last boss; 机制 = mechanic; 分摊 = stack / soak; 分散 = spread; 躲 = dodge
 装等 = ilvl; 饰品 = trinket; 套装 = tier set; 橙装 = legendary; 拾取/roll点 = loot / roll; 需求/贪婪 = need/greed; 金团 = GDKP
 公会 = guild; 插件 = addon; 世界任务 = WQ; 日常 = dailies; 战场 = BG; 竞技场 = arena; 部落/联盟 = Horde/Alliance
+Battlegrounds: 阿拉希盆地 = AB (Arathi Basin); 战歌峡谷 = WSG; 奥特兰克山谷 = AV; 风暴之眼 = EotS; 冬拥湖 = Wintergrasp
+BG callouts are short: X有人/X来人了 = inc X (e.g. 矿山有人 = inc mine; 铁匠铺来了三个 = 3 inc BS); X安全 = X clear; 守 = def; 抢旗/扛旗 = flag / FC; 回防 = def / come back
+AB bases: 矿山/矿洞 = mine; 铁匠铺 = BS; 伐木场 = LM; 兽栏/马厩 = stables; 农场 = farm
+Zones: 阿拉希高地 = Arathi Highlands; 暴风城 = Stormwind (SW); 奥格瑞玛 = Orgrimmar (Org); 铁炉堡 = Ironforge (IF); 达拉然 = Dalaran; 多恩诺嘉尔 = Dornogal
+Races: 兽人 orc, 人类 human, 矮人 dwarf, 暗夜精灵 night elf, 亡灵 undead, 牛头人 tauren, 巨魔 troll, 血精灵 blood elf, 侏儒 gnome, 德莱尼 draenei
 采矿/矿 = mining / ore node; 草药 = herb; 拍卖行 = AH; 邮箱 = mailbox; 飞行点 = flight path
 Classes: 战士 warrior, 圣骑士/骑士 pally, 猎人 hunter, 盗贼/贼 rogue, 牧师 priest, 死亡骑士/DK DK, 萨满 shaman,
 法师 mage, 术士 lock, 武僧 monk, 德鲁伊/小德 druid, 恶魔猎手/DH DH, 唤魔师 evoker.
