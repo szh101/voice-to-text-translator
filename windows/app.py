@@ -48,7 +48,7 @@ DEFAULTS = {
     "whisper_model": "large-v3-turbo",
     "whisper_device": "cpu",        # cpu | cuda
     "claude_path": "",              # empty = auto-detect
-    "claude_model": "haiku",
+    "claude_model": "sonnet",   # haiku (fastest) | sonnet (balanced) | opus (best)
     "game": "general",              # general | wow | ffxiv | lol (see games.py)
     "extra_prompt": "",             # e.g. "I play League of Legends, main jungle."
 }

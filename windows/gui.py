@@ -21,6 +21,7 @@ ACCENT, ACCENT_HOVER = "#4f7cff", "#6a90ff"
 GREEN, GREEN_HOVER, RED, RED_HOVER, AMBER, GREY = "#2fbf71", "#3bd183", "#e5484d", "#f0636a", "#f5a524", "#5b6274"
 FONT = "Microsoft YaHei UI"
 MIC = {"network": "网络麦克风", "local": "本机麦克风"}
+MODELS = {"haiku": "快速", "sonnet": "均衡（推荐）", "opus": "最强"}
 ICON = os.path.join(vct.HERE, "icon.ico")
 
 
@@ -113,13 +114,20 @@ class Gui:
                                     border_color="#2f3543", command=self.capture_hotkey)
         self.hk_btn.grid(row=1, column=1, sticky="we", padx=(8, 16), pady=(0, 16))
 
+        ctk.CTkLabel(c2, text="翻译模型", font=f(12), text_color=MUTED).grid(row=2, column=0, sticky="w", padx=16, pady=(0, 4))
+        self.model = ctk.CTkSegmentedButton(c2, values=list(MODELS.values()), font=f(13), height=34, corner_radius=8,
+                                            fg_color=FIELD, unselected_color=FIELD, unselected_hover_color="#2b303c",
+                                            selected_color=ACCENT, selected_hover_color=ACCENT_HOVER, text_color=TEXT)
+        self.model.set(MODELS.get(cfg["claude_model"], MODELS["sonnet"]))
+        self.model.grid(row=3, column=0, columnspan=2, sticky="we", padx=16, pady=(0, 16))
+
         # ---- main button ----
         self.button = ctk.CTkButton(root, text="启动", font=f(17, "bold"), height=52, corner_radius=14,
                                     fg_color=GREEN, hover_color=GREEN_HOVER, text_color="#07130c", command=self.on_button)
         self.button.pack(fill="x", pady=(2, 12), **pad)
 
         # ---- log ----
-        self.text = ctk.CTkTextbox(root, width=470, height=230, font=f(12), fg_color=CARD, text_color="#c9cedb",
+        self.text = ctk.CTkTextbox(root, width=470, height=200, font=f(12), fg_color=CARD, text_color="#c9cedb",
                                    corner_radius=14, border_spacing=10, wrap="word", activate_scrollbars=True)
         self.text.pack(fill="both", expand=True, pady=(0, 18), **pad)
         self.text.tag_config("src", foreground=MUTED)
@@ -170,7 +178,9 @@ class Gui:
         source = "network" if self.mic.get() == MIC["network"] else "local"
         label = self.game.get()
         game = next((k for k in self.game_keys if games.PROFILES[k][0] == label), "general")
-        cfg = save_config({"network_port": port, "mic_source": source, "hotkey": self.hotkey, "game": game})
+        model = next((k for k, v in MODELS.items() if v == self.model.get()), "sonnet")
+        cfg = save_config({"network_port": port, "mic_source": source, "hotkey": self.hotkey, "game": game,
+                           "claude_model": model})
         self.busy = "正在启动…"
 
         def work():
@@ -258,6 +268,7 @@ class Gui:
         self.port_box.configure(state=state)
         self.mic.configure(state=state)
         self.game.configure(state=state)
+        self.model.configure(state=state)
         if not self.capturing:
             self.hk_btn.configure(text=hotkeys.pretty(self.hotkey), border_color="#2f3543",
                                   text_color=MUTED if locked else TEXT, state=state)

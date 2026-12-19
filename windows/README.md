@@ -22,6 +22,7 @@
 | 麦克风 | "网络麦克风"接收另一台电脑传来的声音；"本机麦克风"用这台电脑的默认输入设备 |
 | 游戏 | 通用 / 魔兽世界 / 最终幻想14 / 英雄联盟，决定翻译用哪套术语（见 `games.py`，可自行添加） |
 | 热键 | 点一下按钮，然后直接按想用的键或组合键；也支持鼠标侧键 |
+| 翻译模型 | 快速（haiku）/ 均衡（sonnet，默认）/ 最强（opus）。越强对冷门专有名词越准，也越慢、越耗 Claude 用量 |
 
 命令行版：`run.bat`（`run.bat --test` 录 5 秒只打印结果，`run.bat --devices` 列出麦克风）。
 
@@ -35,7 +36,6 @@
 | `min_peak` | 低于这个音量的录音视为没说话，直接忽略 |
 | `stt_backend` | `sensevoice` 本地 CPU 模型（不占显卡）；`api` 云端识别；`whisper` 本地 Whisper（需另装 `faster-whisper`） |
 | `api_base` / `api_model` / `api_key` | 云端识别用，任何 OpenAI 兼容的 `/audio/transcriptions` 接口；key 也可以放在环境变量 `STT_API_KEY` |
-| `claude_model` | 翻译模型，默认 `haiku`（最快） |
 | `extra_prompt` | 给翻译的额外背景，如 `I main healer.` |
 | `keep_mic_open` | 本机麦克风常开（不录音时不保存数据），避免吞掉第一个字 |
 
