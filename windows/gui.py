@@ -255,9 +255,16 @@ class Gui:
             color, status = GREEN, "麦克风已连接"
         else:
             color, status = GREEN, "运行中"
+        locked = bool(running or self.busy)
+        # Redrawing widgets every tick makes customtkinter flicker: only touch
+        # them when something they show has actually changed.
+        view = (status, color, running, bool(self.busy), self.capturing, self.hotkey)
+        if view == getattr(self, "_view", None):
+            self.root.after(150, self.tick)
+            return
+        self._view = view
         self.pill.configure(text="  ● %s  " % status, text_color=color)
 
-        locked = bool(running or self.busy)
         if not self.busy:
             if running:
                 self.button.configure(text="停止", fg_color=RED, hover_color=RED_HOVER, text_color="#ffffff")
