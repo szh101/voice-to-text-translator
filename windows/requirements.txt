@@ -1,0 +1,9 @@
+sherpa-onnx
+sounddevice
+numpy
+keyboard
+pyperclip
+huggingface_hub
+httpx
+customtkinter
+pillow

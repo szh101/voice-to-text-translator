@@ -1,0 +1,16 @@
+# local environment and downloaded models
+.venv/
+models/
+__pycache__/
+*.pyc
+
+# personal settings, logs and recordings (may contain addresses, keys or your voice)
+config.json
+*.log
+*.wav
+
+# macOS / build output
+.DS_Store
+build/
+DerivedData/
+*.app/
