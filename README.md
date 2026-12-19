@@ -1,4 +1,4 @@
-# network-mic
+# voice-to-text-translator
 
 Speak Chinese (mixed with English is fine) and get natural gamer English pasted into your game chat box.
 Built for playing on a Windows PC, including when you stream it to another computer with Moonlight/Sunshine

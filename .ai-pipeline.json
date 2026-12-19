@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "projectId": "network-mic",
+  "projectId": "voice-to-text-translator",
   "sourceControl": {
     "remote": "origin",
-    "url": "https://github.com/szh101/network-mic.git",
+    "url": "https://github.com/szh101/voice-to-text-translator.git",
     "branch": "main"
   },
   "tasks": {
