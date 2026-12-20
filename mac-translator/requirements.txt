@@ -1,0 +1,7 @@
+sherpa-onnx
+sounddevice
+numpy
+pyperclip
+huggingface_hub
+httpx
+pywebview

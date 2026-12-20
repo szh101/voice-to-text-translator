@@ -10,12 +10,64 @@
     "check": [
       {
         "id": "mac-types",
-        "command": ["xcrun", "swiftc", "-typecheck", "-swift-version", "5", "-parse-as-library", "-target", "arm64-apple-macos13.0", "mac/MicSender.swift"],
+        "command": [
+          "xcrun",
+          "swiftc",
+          "-typecheck",
+          "-swift-version",
+          "5",
+          "-parse-as-library",
+          "-target",
+          "arm64-apple-macos13.0",
+          "mac/MicSender.swift"
+        ],
         "timeoutMs": 180000
       },
       {
         "id": "mac-plist",
-        "command": ["plutil", "-lint", "mac/Info.plist"],
+        "command": [
+          "plutil",
+          "-lint",
+          "mac/Info.plist"
+        ],
+        "timeoutMs": 30000
+      },
+      {
+        "id": "mac-translator-launcher",
+        "command": [
+          "xcrun",
+          "swiftc",
+          "-typecheck",
+          "-swift-version",
+          "5",
+          "-target",
+          "arm64-apple-macos13.0",
+          "mac-translator/Launcher.swift"
+        ],
+        "timeoutMs": 180000
+      },
+      {
+        "id": "mac-translator-python",
+        "command": [
+          "python3",
+          "-m",
+          "py_compile",
+          "mac-translator/main.py",
+          "mac-translator/setup_models.py",
+          "mac-translator/shims/_quartz.py",
+          "mac-translator/shims/hotkeys.py",
+          "mac-translator/shims/keyboard.py",
+          "mac-translator/shims/winsound.py"
+        ],
+        "timeoutMs": 60000
+      },
+      {
+        "id": "mac-translator-plist",
+        "command": [
+          "plutil",
+          "-lint",
+          "mac-translator/Info.plist"
+        ],
         "timeoutMs": 30000
       }
     ]

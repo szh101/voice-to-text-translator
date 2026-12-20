@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>Voice Chat Translator</string>
+	<key>CFBundleDisplayName</key>
+	<string>Voice Chat Translator</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.voicechattranslator.launcher</string>
+	<key>CFBundleExecutable</key>
+	<string>VoiceChatTranslator</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Voice Chat Translator 需要听你说话，才能把它翻译成英文。</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>选择“网络麦克风”时，Voice Chat Translator 需要接收局域网里另一台电脑传来的麦克风声音。</string>
+	<key>TranslatorRoot</key>
+	<string>__ROOT__</string>
+</dict>
+</plist>
