@@ -27,15 +27,13 @@ body {
 button, input { font: inherit; color: inherit; border: 0; outline: 0; background: none; padding: 0; }
 
 .bg { position: fixed; inset: 0; overflow: hidden; }
-.orb-bg { position: absolute; border-radius: 50%; filter: blur(70px); will-change: transform; }
-.orb-bg.a { width: 380px; height: 380px; left: -170px; top: -180px; background: #2c4bd8; opacity: .55; animation: d1 28s ease-in-out infinite alternate; }
-.orb-bg.b { width: 320px; height: 320px; right: -170px; top: 220px; background: #7a35d6; opacity: .42; animation: d2 34s ease-in-out infinite alternate; }
-.orb-bg.c { width: 340px; height: 340px; left: -80px; bottom: -220px; background: #0e8fa6; opacity: .4; animation: d1 38s ease-in-out infinite alternate-reverse; }
+.orb-bg { position: absolute; border-radius: 50%; filter: blur(70px); }   /* still on purpose: a moving blur under glass repaints the whole window every frame */
+.orb-bg.a { width: 380px; height: 380px; left: -170px; top: -180px; background: #2c4bd8; opacity: .55; }
+.orb-bg.b { width: 320px; height: 320px; right: -170px; top: 220px; background: #7a35d6; opacity: .42; }
+.orb-bg.c { width: 340px; height: 340px; left: -80px; bottom: -220px; background: #0e8fa6; opacity: .4; }
 .orb-bg.t { width: 280px; height: 280px; left: 50%; top: 20px; margin-left: -140px; background: rgb(var(--tone)); opacity: .2;
   transition: background 1.2s var(--smooth), opacity 1.2s; }
 .active .orb-bg.t { opacity: .34; }
-@keyframes d1 { to { transform: translate(80px, 70px) scale(1.12); } }
-@keyframes d2 { to { transform: translate(-90px, -70px) scale(.92); } }
 body.idle * { animation-play-state: paused !important; }   /* no GPU work while the window is in the background */
 .veil { position: fixed; inset: 0; background: linear-gradient(rgba(11,12,16,.35), rgba(11,12,16,.62)); }
 
@@ -180,7 +178,7 @@ input.field:focus { box-shadow: inset 0 1px 3px rgba(0,0,0,.4), 0 0 0 2px rgba(v
 const $ = id => document.getElementById(id);
 const CHECK = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5 5.500 10.500 11.5 3.5"/></svg>';
 const DEFAULT = '系统默认';
-let api, lastKey = '', device = '', shown = 0;
+let api, lastKey = '', device = '', shown = 0, lastLevel = '';
 
 function buildMenu(devices) {
   const menu = $('devMenu');
@@ -226,7 +224,8 @@ function swap(el, text) {
 function render(s) {
   // quiet speech should still move the meter: show the level on a square-root scale
   shown = Math.max(Math.min(1, Math.sqrt(s.level) * 1.25), shown * .8);
-  document.documentElement.style.setProperty('--level', s.active ? shown.toFixed(3) : 0);
+  const lv = s.active ? shown.toFixed(2) : '0';
+  if (lv !== lastLevel) { lastLevel = lv; document.documentElement.style.setProperty('--level', lv); }   // repaint only when it moves
   const key = JSON.stringify([s.status, s.tone, s.active, s.connected, s.detail]);
   if (key === lastKey) return;
   lastKey = key;
@@ -247,7 +246,7 @@ function render(s) {
 
 async function poll() {
   try { render(await api.poll()); } catch (e) {}
-  setTimeout(poll, document.hidden ? 500 : 70);
+  setTimeout(poll, document.hidden ? 500 : document.hasFocus() ? 70 : 200);
 }
 
 async function boot() {
@@ -264,7 +263,8 @@ async function boot() {
   if (s.autoconnect && s.host) go();
 }
 
-document.addEventListener('visibilitychange', () => document.body.classList.toggle('idle', document.hidden));
+const idle = () => document.body.classList.toggle('idle', document.hidden || !document.hasFocus());
+document.addEventListener('visibilitychange', idle); window.addEventListener('blur', idle); window.addEventListener('focus', idle);
 document.addEventListener('contextmenu', e => e.preventDefault());
 if (window.pywebview && window.pywebview.api) boot(); else window.addEventListener('pywebviewready', boot);
 </script>

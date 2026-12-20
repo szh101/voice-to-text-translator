@@ -28,16 +28,13 @@ button, input { font: inherit; color: inherit; border: 0; outline: 0; background
 
 /* ---- soft colour field behind the glass ---- */
 .bg { position: fixed; inset: 0; overflow: hidden; }
-.orb-bg { position: absolute; border-radius: 50%; filter: blur(70px); will-change: transform; }
-.orb-bg.a { width: 420px; height: 420px; left: -170px; top: -190px; background: #2c4bd8; opacity: .55; animation: d1 28s ease-in-out infinite alternate; }
-.orb-bg.b { width: 360px; height: 360px; right: -180px; top: 260px; background: #7a35d6; opacity: .42; animation: d2 34s ease-in-out infinite alternate; }
-.orb-bg.c { width: 380px; height: 380px; left: -60px; bottom: -220px; background: #0e8fa6; opacity: .4; animation: d3 38s ease-in-out infinite alternate; }
+.orb-bg { position: absolute; border-radius: 50%; filter: blur(70px); }   /* still on purpose: a moving blur under glass repaints the whole window every frame */
+.orb-bg.a { width: 420px; height: 420px; left: -170px; top: -190px; background: #2c4bd8; opacity: .55; }
+.orb-bg.b { width: 360px; height: 360px; right: -180px; top: 260px; background: #7a35d6; opacity: .42; }
+.orb-bg.c { width: 380px; height: 380px; left: -60px; bottom: -220px; background: #0e8fa6; opacity: .4; }
 .orb-bg.t { width: 300px; height: 300px; left: 50%; top: 20px; margin-left: -150px; background: rgb(var(--tone)); opacity: .2;
   transition: background 1.2s var(--smooth), opacity 1.2s; }
 .active .orb-bg.t { opacity: .34; }
-@keyframes d1 { to { transform: translate(80px, 70px) scale(1.12); } }
-@keyframes d2 { to { transform: translate(-90px, -70px) scale(.92); } }
-@keyframes d3 { to { transform: translate(110px, -80px) scale(1.08); } }
 body.idle * { animation-play-state: paused !important; }   /* no GPU work while the window is in the background */
 .veil { position: fixed; inset: 0; background: linear-gradient(rgba(11,12,16,.35), rgba(11,12,16,.62)); }
 
@@ -54,8 +51,7 @@ body.idle * { animation-play-state: paused !important; }   /* no GPU work while 
 @keyframes ripple { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.55); opacity: 0; } }
 .halo { position: absolute; inset: 6px; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--tone), .42), transparent);
   opacity: 0; transition: opacity .8s, background 1s; pointer-events: none; }
-.active .halo { opacity: 1; animation: breathe 3.6s ease-in-out infinite; }
-@keyframes breathe { 50% { transform: scale(1.12); opacity: .65; } }
+.active .halo { opacity: .85; }
 
 .power {
   position: relative; width: 104px; height: 104px; border-radius: 50%; cursor: pointer; overflow: hidden;
@@ -404,8 +400,8 @@ async function boot() {
   if (s.autostart) $('power').click();
 }
 
-const idle = () => document.body.classList.toggle('idle', document.hidden);
-document.addEventListener('visibilitychange', idle);
+const idle = () => document.body.classList.toggle('idle', document.hidden || !document.hasFocus());
+document.addEventListener('visibilitychange', idle); window.addEventListener('blur', idle); window.addEventListener('focus', idle);
 document.addEventListener('contextmenu', e => e.preventDefault());
 if (window.pywebview && window.pywebview.api) boot(); else window.addEventListener('pywebviewready', boot);
 </script>
